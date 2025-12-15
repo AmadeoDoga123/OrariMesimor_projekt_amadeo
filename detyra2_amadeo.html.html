@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+    <meta charset="UTF-8">
+    <title>Orari Shkollor Profesional</title>
+
+    <style>
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f0f2f5;
+            padding: 20px;
+        }
+
+        nav {
+            background: white;
+            padding: 12px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        nav button {
+            padding: 10px 18px;
+            margin-right: 10px;
+            border: none;
+            background: #4A90E2;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        nav button:hover {
+            background: #357ABD;
+        }
+
+        .page {
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        input, select {
+            display: block;
+            width: 250px;
+            padding: 10px;
+            margin: 12px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button.add {
+            padding: 10px 20px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button.add:hover {
+            background: #1f8c4d;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        table th, table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+
+        table tr:hover {
+            background: #f9f9f9;
+        }
+
+        .deleteBtn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .deleteBtn:hover {
+            background: #c0392b;
+        }
+
+        .empty {
+            color: gray;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav>
+    <button onclick="showPage('home')">Orari</button>
+    <button onclick="showPage('add')">Shto Lëndë</button>
+</nav>
+
+<!-- ORARI -->
+<section id="home" class="page">
+    <h2>Orari Shkollor</h2>
+
+    <table id="orarTable">
+        <tr>
+            <th>Lënda</th>
+            <th>Dita</th>
+            <th>Ora</th>
+            <th>Veprime</th>
+        </tr>
+    </table>
+
+    <p id="emptyMsg" class="empty">Nuk ka asnjë lëndë në orar.</p>
+</section>
+
+<!-- SHTIMI -->
+<section id="add" class="page hidden">
+    <h2>Shto në Orar</h2>
+
+    <input id="lenda" placeholder="Lënda">
+
+    <select id="dita">
+        <option value="">Zgjidh ditën</option>
+        <option value="E hënë">E hënë</option>
+        <option value="E martë">E martë</option>
+        <option value="E mërkurë">E mërkurë</option>
+        <option value="E enjte">E enjte</option>
+        <option value="E premte">E premte</option>
+        <option value="E shtunë">E shtunë</option>
+        <option value="E diel">E diel</option>
+    </select>
+
+    <input id="ora" type="time">
+
+    <button class="add" onclick="shtoOrar()">Shto</button>
+</section>
+
+<script>
+    let orari = [];
+
+    /* ---------- LOCAL STORAGE ---------- */
+    function ruajLocalStorage() {
+        localStorage.setItem("orariShkollor", JSON.stringify(orari));
+    }
+
+    function lexoLocalStorage() {
+        const data = localStorage.getItem("orariShkollor");
+        if (data) {
+            orari = JSON.parse(data);
+        }
+    }
+
+    /* ---------- NAVIGIMI ---------- */
+    function showPage(page) {
+        document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+        document.getElementById(page).classList.remove('hidden');
+    }
+
+    /* ---------- AFISHIMI ---------- */
+    function afishoOrar() {
+        const tabela = document.getElementById("orarTable");
+
+        tabela.innerHTML = `
+            <tr>
+                <th>Lënda</th>
+                <th>Dita</th>
+                <th>Ora</th>
+                <th>Veprime</th>
+            </tr>
+        `;
+
+        if (orari.length === 0) {
+            document.getElementById("emptyMsg").style.display = "block";
+            return;
+        }
+
+        document.getElementById("emptyMsg").style.display = "none";
+
+        orari.forEach((item, index) => {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                <td>${item.lenda}</td>
+                <td>${item.dita}</td>
+                <td>${item.ora}</td>
+                <td>
+                    <button class="deleteBtn" onclick="fshi(${index})">Fshi</button>
+                </td>
+            `;
+            tabela.appendChild(row);
+        });
+    }
+
+    /* ---------- SHTIMI ---------- */
+    function shtoOrar() {
+        const lenda = document.getElementById('lenda').value.trim();
+        const dita = document.getElementById('dita').value;
+        const ora = document.getElementById('ora').value;
+
+        if (!lenda || !dita || !ora) return;
+
+        const ekziston = orari.findIndex(item => item.dita === dita && item.ora === ora);
+
+        if (ekziston !== -1) {
+            const konfirmo = confirm(
+                "Ka tashmë një lëndë në këtë ditë dhe orë. Dëshiron ta zëvendësosh?"
+            );
+            if (!konfirmo) return;
+
+            orari.splice(ekziston, 1);
+        }
+
+        orari.push({ lenda, dita, ora });
+
+        ruajLocalStorage();
+        afishoOrar();
+
+        document.getElementById('lenda').value = "";
+        document.getElementById('dita').value = "";
+        document.getElementById('ora').value = "";
+    }
+
+    /* ---------- FSHIRJA ---------- */
+    function fshi(index) {
+        const konfirmo = confirm("A je i sigurt që dëshiron ta fshish këtë lëndë?");
+        if (!konfirmo) return;
+
+        orari.splice(index, 1);
+        ruajLocalStorage();
+        afishoOrar();
+    }
+
+    /* ---------- INIT ---------- */
+    lexoLocalStorage();
+    afishoOrar();
+</script>
+
+</body>
+</html>
